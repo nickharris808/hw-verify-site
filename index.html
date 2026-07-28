@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hw-verify — prove what your hardware leaks, and refuse to guess</title>
+<meta name="description" content="Open tools for constant-time RTL, masking gadgets, and bounds-check patches. Every verdict is earned or refused — never guessed.">
+<meta property="og:title" content="hw-verify">
+<meta property="og:description" content="Open tools that prove security properties of hardware — and refuse rather than guess.">
+<meta property="og:type" content="website">
+<style>
+  :root{
+    --bg:#0f1117; --panel:#171a23; --edge:#262b38; --ink:#e6e9f0; --dim:#9aa3b5;
+    --ok:#3ddc97; --bad:#ff6b6b; --warn:#e0a83a; --accent:#9d7cff;
+    --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif}
+  .wrap{max-width:960px;margin:0 auto;padding:56px 22px 80px}
+  h1{font-size:44px;margin:0 0 10px;letter-spacing:-.03em;line-height:1.1}
+  h2{font-size:26px;margin:52px 0 14px;letter-spacing:-.02em}
+  h3{font-size:18px;margin:28px 0 8px}
+  .tag{color:var(--accent)}
+  .lede{font-size:21px;margin:0 0 10px;max-width:62ch;line-height:1.5}
+  .sub{color:var(--dim);max-width:68ch;margin:0 0 26px}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .cta{display:inline-block;background:var(--accent);color:#12131a;padding:13px 24px;
+       border-radius:9px;font-weight:700;margin:6px 10px 6px 0}
+  .cta.ghost{background:transparent;color:var(--ink);border:1px solid var(--edge);font-weight:500}
+  pre{background:#0c0e14;border:1px solid var(--edge);border-radius:9px;padding:16px;
+      overflow:auto;font-size:13.5px;font-family:var(--mono);line-height:1.55}
+  code{font-family:var(--mono);background:#0c0e14;padding:2px 6px;border-radius:4px;font-size:13.5px}
+  pre code{background:none;padding:0}
+  table{border-collapse:collapse;width:100%;font-size:14.5px;margin:14px 0}
+  th,td{border-bottom:1px solid var(--edge);padding:10px 9px;text-align:left;vertical-align:top}
+  th{color:var(--dim);font-weight:600;font-size:12.5px;text-transform:uppercase;letter-spacing:.06em}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px;margin-top:18px}
+  .card{background:var(--panel);border:1px solid var(--edge);border-radius:11px;padding:18px}
+  .card h3{margin-top:0}
+  .card p{color:var(--dim);font-size:14.5px;margin:6px 0 0}
+  .verdict{font-family:var(--mono);font-weight:700;padding:2px 8px;border-radius:5px;font-size:13px}
+  .v-ok{color:var(--ok);background:rgba(61,220,151,.1)}
+  .v-bad{color:var(--bad);background:rgba(255,107,107,.1)}
+  .v-warn{color:var(--warn);background:rgba(224,168,58,.1)}
+  blockquote{border-left:3px solid var(--accent);margin:22px 0;padding:4px 0 4px 18px;color:var(--dim)}
+  blockquote b{color:var(--ink)}
+  footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--edge);color:var(--dim);font-size:14px}
+  .pill{display:inline-block;background:#0c0e14;border:1px solid var(--edge);border-radius:999px;
+        padding:4px 12px;font-size:12.5px;color:var(--dim);margin:0 6px 7px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>hw&#8209;verify</h1>
+  <p class="lede">Open tools that prove security properties of hardware — and
+  <span class="tag">refuse rather than guess</span>.</p>
+  <p class="sub">
+    Constant-time RTL, masking gadgets, and bounds-check patches. Three checkers, one
+    discipline: a verdict is earned or it is not given.
+  </p>
+
+  <p>
+    <a class="cta" href="https://huggingface.co/spaces/nickh007/hw-verify">▶ Try it in your browser</a>
+    <a class="cta ghost" href="https://github.com/nickharris808/hw-verify">Install</a>
+    <a class="cta ghost" href="#tools">The tools</a>
+  </p>
+
+  <div>
+    <span class="pill">220 tests in ctbench alone</span>
+    <span class="pill">two independent verifier implementations</span>
+    <span class="pill">Apache-2.0</span>
+    <span class="pill">nothing uploaded</span>
+  </div>
+
+  <h2>The thesis</h2>
+  <p>Every tool here answers one question in a different domain:</p>
+  <blockquote><b>Does a secret reach something an attacker can observe?</b></blockquote>
+  <p>
+    For RTL that observable is <i>completion timing</i>. For a masking gadget it is a
+    <i>probed wire</i>. For a bounds check it is <i>whether any violating input still
+    gets through</i>. Same shape, three domains — which is why these are one body of
+    work rather than three coincidences.
+  </p>
+
+  <h2>The part that makes it worth using</h2>
+  <p>
+    Most analysis tools have two answers. These have three, and the third is the one
+    that matters:
+  </p>
+  <table>
+    <tr><th>Verdict</th><th>Meaning</th><th>Exit</th></tr>
+    <tr><td><span class="verdict v-ok">CONSTANT_TIME</span></td>
+        <td>No declared secret reaches the observable, within the analysable subset.</td><td><code>0</code></td></tr>
+    <tr><td><span class="verdict v-bad">LEAKY</span></td>
+        <td>One does — and the reaching signals are named, so you can check.</td><td><code>1</code></td></tr>
+    <tr><td><span class="verdict v-warn">UNKNOWN</span></td>
+        <td><b>No verdict.</b> The analysis could not read the design and says so.</td><td><code>2</code></td></tr>
+  </table>
+  <p>
+    A checker that skips what it cannot parse does not become vaguer — it deletes
+    dependency edges, and a signal with no edges has an empty cone, and an empty cone
+    contains no secrets, and no secrets reads as <b>safe</b>. That is a confident wrong
+    answer in the dangerous direction, and it is the specific failure everything here is
+    built to prevent.
+  </p>
+  <p>
+    <code>UNKNOWN</code> exits <code>2</code> rather than <code>1</code> so a CI job
+    guarding only against "leaky" cannot be satisfied by "we could not tell".
+  </p>
+
+  <h2>Sixty seconds</h2>
+<pre><code>pip install git+https://github.com/nickharris808/hw-verify@main
+
+hw-verify ct check rtl/*.v --secret key        # timing leaks in RTL
+hw-verify ct explain rtl/cmp.v --secret key    # ...and HOW the secret reaches it
+hw-verify mask check dom_and                   # a masked gadget, probe by probe
+hw-verify patch check                          # bounds-check patches, proved complete</code></pre>
+
+  <p>A leak is not just flagged, it is <i>traced</i>:</p>
+<pre><code>$ hw-verify ct explain cmp_leaky.v
+LEAKY — 'done' depends on x, y.
+
+How each secret reaches it (shortest path first):
+
+  x
+  ├─ xr
+  └─ done</code></pre>
+  <p class="sub">
+    That matters because the analysis over-approximates: it follows every dependency
+    edge whether or not the path can be taken at run time. Without the path you cannot
+    tell a real finding from a dead one, and you learn to distrust the tool. With it you
+    read four signal names and decide.
+  </p>
+
+  <h2 id="tools">The tools</h2>
+  <div class="grid">
+    <div class="card"><h3><a href="https://github.com/nickharris808/ctbench">ctbench</a></h3>
+      <p>Constant-time RTL. A matched-pair benchmark — every safe design ships beside a
+      leaky twin with an identical interface — plus a leaderboard that ranks soundness
+      first. Reads Verilog, or a synthesised Yosys netlist for hierarchical designs.</p></div>
+    <div class="card"><h3><a href="https://github.com/nickharris808/ct-mask">ct-mask</a></h3>
+      <p>First-order masking, by two certificates. Adds a <i>uniformity</i> certificate
+      that certifies gadgets a dependence-only tool reports as leaky — and is honest
+      that a first-order verdict is a statement about the first moment only.</p></div>
+    <div class="card"><h3><a href="https://github.com/nickharris808/patchproof">patchproof</a></h3>
+      <p>Does your bounds-check fix eliminate <i>every</i> violating input, or just the
+      one you found? Emits a Farkas certificate a third party replays with integer
+      arithmetic — no solver required.</p></div>
+    <div class="card"><h3><a href="https://github.com/nickharris808/patchproof-verify">patchproof-verify</a></h3>
+      <p>That certificate, re-checked in Rust, sharing no code with the prover. Both
+      implementations run the same 30 test vectors and a disagreement fails both
+      builds. This is what makes "verify without trusting us" a property.</p></div>
+    <div class="card"><h3><a href="https://github.com/nickharris808/ct-audit-action">ct-audit-action</a></h3>
+      <p>The RTL check on every pull request, as diff annotations and a job summary.
+      Files that reach no verdict are counted separately and never rendered as a pass.</p></div>
+    <div class="card"><h3><a href="https://github.com/nickharris808/hw-verify-mcp">hw-verify-mcp</a></h3>
+      <p>All three checkers as MCP tools, so an AI agent writing RTL gets a checker it
+      cannot argue with. Every refusal carries a <code>next_step</code>, and the agent
+      cannot set the verdict itself.</p></div>
+  </div>
+
+  <h3>Datasets</h3>
+  <table>
+    <tr><td><a href="https://huggingface.co/datasets/nickh007/hw-verify">hw-verify</a></td>
+        <td>Verdicts: RTL fixtures, masking probes, patch certificates. <i>What each design is.</i></td></tr>
+    <tr><td><a href="https://huggingface.co/datasets/nickh007/hw-verify-paths">hw-verify-paths</a></td>
+        <td>Dependency graphs and witness paths. <i>Why</i> — reasoning traces, not labels.</td></tr>
+  </table>
+
+  <h2>What this does not do</h2>
+  <p>
+    Each tool ships a <code>SCOPE.md</code> stating its limits precisely. In summary:
+    verdicts cover the modelled channel only — <b>not</b> power, EM, cache, or
+    microarchitectural leakage. Secrets are a specification choice and are
+    <b>never inferred</b>: guessing which inputs are sensitive would produce confident
+    verdicts about the wrong property.
+  </p>
+  <blockquote>
+    <b>The commercial boundary.</b> Everything here analyses a design you disclose in
+    full. Proving a property to a third party who <i>never receives</i> the design — a
+    verdict bound to a commitment of a design that stays hidden — is a different
+    problem, and a commercial one. Nothing in these packages implements it.
+  </blockquote>
+
+  <h2>Start here</h2>
+  <table>
+    <tr><td><a href="https://huggingface.co/spaces/nickh007/hw-verify">Live demo</a></td>
+        <td>Paste Verilog, get a verdict. No install, nothing uploaded.</td></tr>
+    <tr><td><a href="https://github.com/nickharris808/ctbench/blob/main/TUTORIAL.md">Tutorial</a></td>
+        <td>Find a leak, fix it, put the check in CI. Ten minutes.</td></tr>
+    <tr><td><a href="https://github.com/nickharris808/ctbench/blob/main/SCOPE.md">Honest scope</a></td>
+        <td>What a verdict proves, and the constructs the analysis refuses.</td></tr>
+    <tr><td><a href="https://github.com/nickharris808/ctbench/blob/main/FAQ.md">FAQ</a></td>
+        <td>The objections people actually raise.</td></tr>
+    <tr><td><a href="https://github.com/nickharris808/hw-verify">Install</a></td>
+        <td>One package, three checkers.</td></tr>
+  </table>
+
+  <footer>
+    Apache-2.0 · benchmark corpus CC-BY-4.0 · four picorv32-derived fixtures ISC.<br>
+    Built by <a href="https://github.com/nickharris808">nickharris808</a>.
+  </footer>
+</div>
+</body>
+</html>
