@@ -1,0 +1,8 @@
+# Running this page's tests needs the checker the page makes claims about: the corpus
+# numbers on index.html are asserted against ctbench's fixture manifest rather than
+# transcribed. Without this the number-checking test cannot run at all, which is how the
+# page came to advertise a test count that had been wrong for five commits.
+#
+# ctbench is not on PyPI (the name is unclaimed), so it installs from source.
+pytest>=7.4
+ctbench @ git+https://github.com/nickharris808/ctbench@main
